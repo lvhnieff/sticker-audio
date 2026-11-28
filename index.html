@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sticker Audio Maker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f5f5f3; --white:#fff; --black:#171717; --yellow:#facc15;
+    --muted:#777; --border:#e7e7e7; --green:#16a34a; --red:#dc2626;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:Inter,sans-serif}
+  body{background:var(--bg);color:var(--black);min-height:100vh;padding:30px 16px}
+  .container{max-width:640px;margin:auto}
+
+  .navbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+  .logo{display:flex;gap:10px;align-items:center;font-size:17px;font-weight:800}
+  .logo-icon{width:38px;height:38px;background:var(--black);color:var(--yellow);border-radius:10px;display:grid;place-items:center;font-size:20px}
+  .version{font-size:10px;font-weight:700;color:#555;background:#eee;padding:7px 10px;border-radius:5px}
+
+  .intro{margin-bottom:24px}
+  .intro h1{font-size:28px;letter-spacing:-1.2px;font-weight:800;margin-bottom:8px}
+  .intro p{font-size:13px;color:var(--muted);line-height:1.7}
+
+  .panel{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:24px;margin-bottom:18px}
+  .section-title{font-size:14px;font-weight:800;margin-bottom:6px}
+  .section-desc{font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:18px}
+
+  .upload-zone{border:2px dashed #d4d4d4;border-radius:12px;padding:28px 18px;text-align:center;cursor:pointer;transition:.2s;background:#fafafa;margin-bottom:16px}
+  .upload-zone:hover,.upload-zone.dragover{border-color:var(--yellow);background:#fefce8}
+  .upload-zone.has-file{border-style:solid;border-color:var(--green);background:#f0fdf4}
+  .upload-icon{width:44px;height:44px;margin:0 auto 12px;background:var(--black);color:var(--yellow);border-radius:12px;display:grid;place-items:center;font-size:22px}
+  .upload-zone.has-file .upload-icon{background:var(--green);color:#fff}
+  .upload-label{font-size:12px;font-weight:700;margin-bottom:4px}
+  .upload-hint{font-size:10px;color:var(--muted)}
+  .upload-zone input{display:none}
+  .preview-media{width:100%;max-width:200px;border-radius:10px;margin:0 auto 12px;display:block;border:2px solid #000}
+  .file-info{font-size:10px;color:var(--muted);margin-top:6px;word-break:break-all}
+
+  .control-group label{display:block;font-size:11px;font-weight:700;margin-bottom:6px;text-transform:uppercase}
+  .control-group input{width:100%;height:42px;padding:0 12px;border:1px solid #dedede;border-radius:8px;font-size:12px;background:#fafafa;outline:none;font-family:inherit}
+  .control-group input:focus{border-color:#999;background:#fff}
+  .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+
+  .btn-generate{width:100%;height:50px;background:var(--yellow);color:var(--black);border:1px solid #e6b900;border-radius:9px;font-size:13px;font-weight:800;cursor:pointer;transition:.15s}
+  .btn-generate:hover:not(:disabled){background:#f0c000}
+  .btn-generate:active:not(:disabled){transform:scale(.99)}
+  .btn-generate:disabled{opacity:.6;cursor:not-allowed}
+
+  .toast{display:none;padding:12px 14px;margin-top:14px;border-radius:9px;font-size:11px;font-weight:600}
+  .toast.show{display:block}
+  .toast.error{background:#fef2f2;color:var(--red);border:1px solid #fecaca}
+  .toast.success{background:#f0fdf4;color:var(--green);border:1px solid #bbf7d0}
+
+  .result-area{display:none;margin-top:20px;padding:20px;background:#fafafa;border:1px solid var(--border);border-radius:12px;text-align:center}
+  .result-area.show{display:block}
+  .result-sticker{width:200px;height:200px;margin:0 auto 14px;border-radius:12px;overflow:hidden;background:#e5e5e5;border:2px solid #000;display:grid;place-items:center}
+  .result-sticker img{width:100%;height:100%;object-fit:contain}
+  .result-meta{font-size:10px;color:var(--muted);margin-bottom:14px}
+  .btn-download{display:inline-flex;align-items:center;gap:8px;background:var(--black);color:var(--yellow);padding:12px 22px;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800;border:none;cursor:pointer}
+  .btn-download:hover{background:#333}
+
+  .pairing-box{display:none;margin-top:15px;padding:15px;background:#f0fdf4;border-radius:8px;text-align:center}
+  .pairing-box.show{display:block}
+  .pairing-code{font-size:24px;letter-spacing:6px;font-weight:800;color:var(--green);margin:8px 0}
+  .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin-right:6px}
+  .status-dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+
+  .footer{margin-top:30px;padding:18px 0;border-top:1px solid #e5e5e5;text-align:center;font-size:10px;color:var(--muted);line-height:1.9}
+  @media(max-width:420px){.row-2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+  <nav class="navbar">
+    <div class="logo"><div class="logo-icon">🔊</div><span>Sticker Audio Maker</span></div>
+    <div class="version">V1.0</div>
+  </nav>
+
+  <header class="intro">
+    <h1>Bikin Stiker & Kirim.</h1>
+    <p>Buat stiker WebP dari gambar + audio, lalu kirim langsung ke WhatsApp Anda.</p>
+  </header>
+
+  <!-- PANEL PAIRING -->
+  <main class="panel">
+    <div class="section-title">🔗 Hubungkan WhatsApp</div>
+    <p class="section-desc">Masukkan nomor untuk dapatkan Pairing Code (8 digit).</p>
+    <div id="waStatusBox" style="font-size:11px;margin-bottom:12px;">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Belum terhubung</span>
+    </div>
+    <div class="control-group" style="margin-bottom:12px;">
+      <label>Nomor WhatsApp (contoh: 6281234567890)</label>
+      <input type="text" id="phoneInput" placeholder="628xxxxxxxxxx">
+    </div>
+    <button class="btn-generate" id="btnPairing" style="background:#fff;color:#000;border:1px solid #ddd;">Dapatkan Kode Tautan</button>
+    <div class="pairing-box" id="pairingBox">
+      <p style="font-size:11px;">Masukkan kode ini di WhatsApp > Perangkat Tertaut:</p>
+      <div class="pairing-code" id="pairingCode">------</div>
+      <p style="font-size:10px;color:#666;">Kode berlaku beberapa menit.</p>
+    </div>
+  </main>
+
+  <!-- PANEL GAMBAR -->
+  <main class="panel">
+    <div class="section-title">📥 1. Pilih Gambar</div>
+    <p class="section-desc">Format JPG, PNG, atau WebP.</p>
+    <div class="upload-zone" id="imageZone">
+      <div class="upload-icon" id="imageIcon">+</div>
+      <div class="upload-label" id="imageLabel">Klik untuk pilih gambar</div>
+      <div class="upload-hint">atau seret file ke sini</div>
+      <input type="file" id="imageInput" accept="image/*">
+    </div>
+    <img id="imagePreview" class="preview-media" style="display:none;">
+    <div class="file-info" id="imageInfo"></div>
+  </main>
+
+  <!-- PANEL AUDIO -->
+  <main class="panel">
+    <div class="section-title">🎵 2. Pilih Audio</div>
+    <p class="section-desc">Format MP3, WAV, OGG, M4A.</p>
+    <div class="upload-zone" id="audioZone">
+      <div class="upload-icon" id="audioIcon">+</div>
+      <div class="upload-label" id="audioLabel">Klik untuk pilih audio</div>
+      <div class="upload-hint">atau seret file ke sini</div>
+      <input type="file" id="audioInput" accept="audio/*">
+    </div>
+    <audio id="audioPreview" controls style="display:none;width:100%;margin-top:10px;"></audio>
+    <div class="file-info" id="audioInfo"></div>
+  </main>
+
+  <!-- PANEL GENERATE -->
+  <main class="panel">
+    <div class="section-title">🎨 3. Buat Stiker</div>
+    <div class="row-2">
+      <div class="control-group"><label>Durasi (detik)</label><input type="number" id="durationInput" value="5" min="1" max="10"></div>
+      <div class="control-group"><label>Frame per Detik</label><input type="number" id="fpsInput" value="8" min="2" max="15"></div>
+    </div>
+    <button class="btn-generate" id="btnGenerate" disabled>🎨 Generate Stiker</button>
+    <div class="toast" id="toast"></div>
+
+    <div class="result-area" id="resultArea">
+      <div class="result-sticker"><img id="resultImg" alt="Stiker"></div>
+      <div class="result-meta" id="resultMeta"></div>
+      <button class="btn-download" id="btnDownload">⬇️ Download Stiker</button>
+
+      <hr style="margin:16px 0;border:none;border-top:1px dashed #ddd;">
+
+      <div class="control-group" style="margin-bottom:10px;">
+        <label>Nomor Target (628xxx)</label>
+        <input type="text" id="targetNumber" placeholder="628xxxxxxxxxx">
+      </div>
+      <button class="btn-download" id="btnSendWA" style="background:#25D366;color:#fff;width:100%;">📤 Kirim ke WhatsApp</button>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div><strong>Sticker Audio Maker</strong></div>
+    <div>Frontend di Vercel · Backend di Railway</div>
+  </footer>
+</div>
+
+<script>
+const BACKEND_URL = 'https://YOUR-BACKEND-URL.railway.app'; // GANTI INI
+const $ = id => document.getElementById(id);
+
+const state = { imageFile: null, audioFile: null };
+
+// TOAST
+let toastTimer;
+function showToast(msg, type='success') {
+  clearTimeout(toastTimer);
+  const t = $('toast');
+  t.className = 'toast show ' + type;
+  t.textContent = msg;
+  toastTimer = setTimeout(() => t.classList.remove('show'), 5000);
+}
+
+// CEK STATUS
+async function checkStatus() {
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/status`);
+    const data = await res.json();
+    const dot = $('statusDot'), text = $('statusText');
+    if (data.connected) {
+      dot.classList.add('on');
+      text.textContent = 'WhatsApp Terhubung ✅';
+      $('btnPairing').disabled = true;
+      $('btnPairing').textContent = 'Sudah Tertaut';
+    } else {
+      dot.classList.remove('on');
+      text.textContent = 'Belum terhubung';
+    }
+  } catch(e) { console.log('Status check failed:', e); }
+}
+checkStatus();
+setInterval(checkStatus, 5000);
+
+// PAIRING
+$('btnPairing').addEventListener('click', async () => {
+  const phone = $('phoneInput').value.trim().replace(/\D/g,'');
+  if (!phone) return showToast('Masukkan nomor dulu', 'error');
+
+  $('btnPairing').disabled = true;
+  $('btnPairing').textContent = 'Meminta kode...';
+
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/pairing`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ phone })
+    });
+    const data = await res.json();
+    if (data.code) {
+      $('pairingCode').textContent = data.code;
+      $('pairingBox').classList.add('show');
+      showToast('Kode pairing dibuat!', 'success');
+    } else if (data.connected) {
+      showToast('WhatsApp sudah tertaut', 'success');
+    } else {
+      showToast(data.error || 'Gagal', 'error');
+    }
+  } catch(err) {
+    showToast('Gagal hubungi backend', 'error');
+  } finally {
+    $('btnPairing').disabled = false;
+    $('btnPairing').textContent = 'Dapatkan Kode Tautan';
+  }
+});
+
+// IMAGE UPLOAD
+const imageZone = $('imageZone'), imageInput = $('imageInput');
+imageZone.addEventListener('click', () => imageInput.click());
+imageZone.addEventListener('dragover', e => {e.preventDefault(); imageZone.classList.add('dragover');});
+imageZone.addEventListener('dragleave', () => imageZone.classList.remove('dragover'));
+imageZone.addEventListener('drop', e => {
+  e.preventDefault(); imageZone.classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) handleImage(f);
+});
+imageInput.addEventListener('change', e => e.target.files[0] && handleImage(e.target.files[0]));
+function handleImage(file) {
+  state.imageFile = file;
+  const url = URL.createObjectURL(file);
+  $('imagePreview').src = url; $('imagePreview').style.display = 'block';
+  $('imageInfo').textContent = `${file.name} · ${(file.size/1024).toFixed(1)} KB`;
+  imageZone.classList.add('has-file');
+  $('imageIcon').textContent = '✓'; $('imageLabel').textContent = 'Gambar dipilih!';
+  updateBtn();
+}
+
+// AUDIO UPLOAD
+const audioZone = $('audioZone'), audioInput = $('audioInput'), audioPreview = $('audioPreview');
+audioZone.addEventListener('click', () => audioInput.click());
+audioZone.addEventListener('dragover', e => {e.preventDefault(); audioZone.classList.add('dragover');});
+audioZone.addEventListener('dragleave', () => audioZone.classList.remove('dragover'));
+audioZone.addEventListener('drop', e => {
+  e.preventDefault(); audioZone.classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('audio/')) handleAudio(f);
+});
+audioInput.addEventListener('change', e => e.target.files[0] && handleAudio(e.target.files[0]));
+function handleAudio(file) {
+  state.audioFile = file;
+  audioPreview.src = URL.createObjectURL(file);
+  audioPreview.style.display = 'block';
+  audioPreview.onloadedmetadata = () => {
+    const dur = audioPreview.duration;
+    $('audioInfo').textContent = `${file.name} · ${(file.size/1024).toFixed(1)} KB · ${dur.toFixed(1)}s`;
+    if (dur < 10) $('durationInput').value = Math.ceil(dur);
+  };
+  audioZone.classList.add('has-file');
+  $('audioIcon').textContent = '✓'; $('audioLabel').textContent = 'Audio dipilih!';
+  updateBtn();
+}
+
+function updateBtn() {
+  $('btnGenerate').disabled = !(state.imageFile && state.audioFile);
+}
+
+// GENERATE STICKER
+$('btnGenerate').addEventListener('click', async () => {
+  if (!state.imageFile || !state.audioFile) return showToast('Pilih gambar & audio', 'error');
+  $('btnGenerate').disabled = true;
+  $('resultArea').classList.remove('show');
+
+  try {
+    const img = await loadImage(state.imageFile);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,512,512);
+
+    // Glow kuning
+    ctx.save();
+    ctx.shadowColor = '#facc15'; ctx.shadowBlur = 20;
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.arc(256,256,240,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    // Draw image center
+    const ratio = Math.min(460/img.width, 460/img.height);
+    const w = img.width * ratio, h = img.height * ratio;
+    ctx.drawImage(img, (512-w)/2, (512-h)/2, w, h);
+
+    const dataURL = canvas.toDataURL('image/webp', 0.92);
+    $('resultImg').src = dataURL;
+    $('resultMeta').textContent = `512×512 · ${Math.round(dataURL.length*3/4/1024)} KB`;
+    $('resultArea').classList.add('show');
+    showToast('Stiker dibuat!', 'success');
+  } catch(e) {
+    showToast('Gagal: ' + e.message, 'error');
+  } finally {
+    $('btnGenerate').disabled = false;
+  }
+});
+
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = rej;
+    i.src = URL.createObjectURL(file);
+  });
+}
+
+// DOWNLOAD
+$('btnDownload').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = $('resultImg').src;
+  a.download = `sticker-${Date.now()}.webp`;
+  a.click();
+});
+
+// KIRIM KE WHATSAPP
+$('btnSendWA').addEventListener('click', async () => {
+  const target = $('targetNumber').value.trim().replace(/\D/g,'');
+  const sticker = $('resultImg').src;
+  if (!target) return showToast('Masukkan nomor target', 'error');
+  if (!sticker || sticker.startsWith('data:,')) return showToast('Buat stiker dulu', 'error');
+
+  $('btnSendWA').disabled = true;
+  $('btnSendWA').textContent = 'Mengirim...';
+
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/send-sticker`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ target, base64: sticker })
+    });
+    const data = await res.json();
+    if (data.success) showToast('Stiker terkirim! ✅', 'success');
+    else showToast(data.error || 'Gagal kirim', 'error');
+  } catch(e) {
+    showToast('Gagal hubungi backend', 'error');
+  } finally {
+    $('btnSendWA').disabled = false;
+    $('btnSendWA').textContent = '📤 Kirim ke WhatsApp';
+  }
+});
+</script>
+</body>
+</html>
